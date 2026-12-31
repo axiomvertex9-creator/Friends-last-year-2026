@@ -291,7 +291,7 @@ elif state.screen == "promise":
 
     if state.story == "abs.html":
         st.markdown("""<div class="scroll"><p>A promise I remember</p>
-<p class="big">"When she leaves the school, she would just tell once."</p>
+<p class="big">"When anyone of us leaves the school, we would just tell once."</p>
 <p><i>This may be a lame promise but meant a lot to me</i></p><span class="seal">💌</span></div>""",
                     unsafe_allow_html=True)
 
