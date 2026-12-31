@@ -203,7 +203,7 @@ state.setdefault("draft", "")
 
 # ---------- 1. Welcome ----------
 if state.screen == "welcome":
-    st.title("Welcome to the Feedback Zone!")
+    st.title("Welcome to the Honest Zone!")
     card("A little space for honest thoughts, unexpected compliments and constructive criticism.")
     card("Make sure INTERNET is present")
     if st.button("Start ✨", use_container_width=True):
