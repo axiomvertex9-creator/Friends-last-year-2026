@@ -7,6 +7,10 @@
 #msg:empty{display:none}
 @keyframes in{from{opacity:0;transform:translateY(16px)}}
 </style></head><body>
+<style>#ask{position:fixed;left:0;right:0;bottom:8%;z-index:6;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#ask button{font:600 16px Georgia,serif;border:0;border-radius:99px;padding:12px 26px;background:#ffcf6e;color:#221a3d;cursor:pointer;box-shadow:0 0 24px #ffb45a88}
+#ask [hidden],#ask[hidden]{display:none}</style>
+<div id="ask" hidden><button id="openL">Open it 💌</button><button id="passL">Let it fly ✈️</button><button id="foldL">Fold &amp; throw ✈️</button></div>
 <button id="play" aria-label="Play the film with sound"></button>
 <div id="msg" aria-live="polite"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -184,7 +188,7 @@ function key(m,vol,delay=0){ [[1,1,3.2],[2.003,.2,1.8],[3.01,.05,.9]].forEach(([
 const CH = [[45,52,60],[41,53,57],[48,55,64],[43,50,59]];
 const TUNE = [76,79,84,79,83,0,79,74, 72,76,81,76,77,81,79,0, 76,0,79,84,86,83,79,0, 81,79,76,72,74,77,76,0];
 let beat = 0;
-setInterval(()=>{ if(!ac || !tl.isActive()) return; const i = beat%32, ch = CH[Math.floor(i/8)];
+setInterval(()=>{ if(!ac || !(tl.isActive()||busy)) return; const i = beat%32, ch = CH[Math.floor(i/8)];
   if(i%2===0) key(ch[[0,1,2,1][(i/2)%4]],.055);
   if(TUNE[i]) key(TUNE[i]-12,.085,.03);
   beat++; },430);
@@ -205,15 +209,33 @@ tl.timeScale(.4); // 30 units now last 75 seconds
 const LINES = [["{name},\nthis is the ending of the year,\nand the calendar holds its final thin page.", "OUT OF ALL THE PEOPLE YOU ARE THE ONE WHO ACTUALLY LOOKED AND RAN THE APP", "So I built you a little sky,\nfrom stubborn code and late evenings.", "A table, a screen, nervous hands.\nSomehow, the day turned golden.", "Songs made a long road short,\nand no photograph held all of it.", "If a word of mine ever burned you,\nI am sorry. No \"but\" follows that.", "Nothing is owed here.\nNot a reply, not a changed plan.", "I don't know if you'll be there next time or not.\nBut if you are, save me one song for the ride home.\nAnd if you aren't, I'm still glad you were there this time.", "May the new year meet you gently,\nand may your mornings be kind. ✨", "I MADE THIS WITH AI-ASSISTANCE AS I AM STILL LEARNING SOME STUFF BUT THE BACKEND IS DONE BY ME"], ["{name},\nthis is the ending of the year,\nand you found your way to my little sky.", "Twelve months, like lanterns:\nsome flickered, some flew.", "There were deadlines and doubts,\nand small wins that felt enormous.", "Friends are the ones who turn\nan ordinary road into a song.", "Some nights we had answers.\nMost nights we only had each other.", "I am still a rough draft,\nlearning, breaking, building again.", "So tell me the truth, softly or plainly.\nEven a hard word can be a lamp.", "May your new year open\nlike a window in the morning. ✨", "I MADE THIS WITH AI-ASSISTANCE AS I AM STILL LEARNING SOME STUFF BUT THE BACKEND IS DONE BY ME"]][FRIEND?0:1];
 LINES.forEach((line,i)=>tl.call(()=>{ const p = document.createElement("p"); p.textContent = line.replace("{name}",()=>NAME); msg.appendChild(p); },null,i===LINES.length-1?44.6:.3+i*3.45));
 Object.assign(S,{turn:0,offer:0,give:0,open:0,read:0});
-tl.to(S,{turn:1,duration:2},31)
-  .to(S,{offer:1,duration:1.5,ease:"sine.inOut"},32.5)
-  .to(S,{give:1,duration:1.5,ease:"sine.inOut"},34)
-  .to(S,{open:1,duration:1.5,ease:"back.out(1.4)"},35.5)
-  .to(S,{read:1,duration:2,ease:"power2.inOut"},36.5)
-  .to(S,{read:0,turn:0,duration:2,ease:"power2.inOut"},43)
-  .to(S,{fade:1,duration:2},45);
+Object.assign(S,{show:0,fold:0,fly:0,away:0});
+var busy = false; let letterTl;
+const ask = document.getElementById("ask"), openL = document.getElementById("openL"), passL = document.getElementById("passL"), foldL = document.getElementById("foldL");
+const choose = (...on)=>{ [openL,passL,foldL].forEach(x=>x.hidden = !on.includes(x)); ask.hidden = !on.length; };
+const throwAway = chain => chain.to(S,{away:1,duration:3.5,ease:"power1.in"})
+  .to(S,{offer:0,duration:.5}).call(()=>{ S.show = 0; busy = false; tl.play(43); });
+tl.call(()=>{ tl.pause(); busy = true;
+  letterTl = gsap.timeline()
+    .to(S,{offer:1,duration:1})
+    .to(S,{show:1,duration:1.2,ease:"back.out(1.5)"})
+    .to(S,{fold:1,duration:1.8,ease:"power2.inOut"},"+=.8")
+    .to(S,{fly:1,duration:6,ease:"sine.inOut"},"+=.3")
+    .call(()=>choose(openL,passL)); },null,31);
+openL.onclick = ()=>{ choose();
+  letterTl = gsap.timeline().to(S,{fold:0,read:1,duration:2,ease:"power2.inOut"}).call(()=>choose(foldL)); };
+foldL.onclick = ()=>{ choose(); throwAway(letterTl = gsap.timeline().to(S,{fold:1,read:0,duration:1.8,ease:"power2.inOut"})); };
+passL.onclick = ()=>{ choose(); throwAway(letterTl = gsap.timeline()); };
+tl.to(S,{fade:1,duration:2},45);
+
+// the paper plane
+const plane = new T.Group(); scene.add(plane); plane.visible = false;
+[[[0,0,.6],[-.46,.06,-.4],[-.04,0,-.4],0xd8ccae],[[0,0,.6],[.04,0,-.4],[.46,.06,-.4],0xc4b696],[[0,0,.6],[-.04,0,-.4],[0,-.17,-.4],0x9c8d70],[[0,0,.6],[0,-.17,-.4],[.04,0,-.4],0x8d7f64]]
+ .forEach(([p,q,r,c])=>{ const g = new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute([...p,...q,...r],3));
+  plane.add(new T.Mesh(g,new T.MeshBasicMaterial({color:c,side:T.DoubleSide,fog:false}))); });
+const start = V3(), front = V3(), path = new T.CatmullRomCurve3([V3(),V3(),V3(),V3(),V3()]), ahead = V3();
 const play = document.getElementById("play");
-play.onclick = ()=>{ play.hidden = true; beat = 0; msg.textContent = ""; sound(); tl.restart(); };
+play.onclick = ()=>{ play.hidden = true; if(letterTl) letterTl.kill(); busy = false; choose(); Object.assign(S,{offer:0,read:0,show:0,fold:0,fly:0,away:0}); beat = 0; msg.textContent = ""; sound(); tl.restart(); };
 
 // twinkling stars and a shooting comet
 const stars = [];
@@ -265,14 +287,26 @@ const clock = new T.Clock();
   giverP.arms[0].hand.getWorldPosition(hg); takerP.arms[1].hand.getWorldPosition(hk);
   takerP.head.getWorldPosition(pov); fwd.set(0,0,1).applyQuaternion(takerP.g.quaternion);
   held.copy(pov).addScaledVector(fwd,1.05); held.y -= .12;
-  aim.set(0,S.ly-S.z*wide*.09,-1).lerp(held,S.read);
-  cam.position.lerp(pov,S.read); cam.lookAt(aim); takerP.head.visible = S.read<.55;
-  msg.style.opacity = 1-S.read; bloom.strength *= 1-S.read*.8;
-  letter.visible = S.offer>.3 && S.read+S.turn>0;
-  letter.position.lerpVectors(hg,hk,S.give); letter.position.y += .12; letter.position.lerp(held,S.read);
-  letter.lookAt(cam.position);
-  letter.scale.setScalar(.2+S.read*(.36*Math.min(1,cam.aspect*1.25)-.2));
-  cover.scale.y = Math.max(.001,1-S.open); cover.position.y = S.open*1.06; cover.visible = seal.visible = S.open<.98; seal.scale.setScalar(Math.max(.001,1-S.open*2));
+  aim.set(0,S.ly-S.z*wide*.09,-1); cam.lookAt(aim); cam.updateMatrixWorld();
+  people[G].arms[0].hand.getWorldPosition(start); start.y += .35;
+  cam.getWorldDirection(front).multiplyScalar(3).add(cam.position);
+  const q = path.points; q[0].copy(start); q[1].set(-3,4.5,-6); q[2].set(1,7,-10); q[3].set(4,5,-2); q[4].copy(front);
+  msg.style.opacity = busy ? 0 : 1; msg.style.pointerEvents = busy ? "none" : "auto"; bloom.strength *= 1-S.read*.8;
+  cover.visible = seal.visible = false;
+  // flat letter: in the hand at first, later opened in front of the viewer
+  const flat = Math.max(0,1-S.fold*2), opened = S.fly>.99;
+  letter.visible = S.show>.01 && flat>.01;
+  letter.position.copy(opened?front:start); letter.lookAt(cam.position);
+  const size = opened ? Math.min(.95,2.3*cam.aspect*.9/1.6) : .35*S.show;
+  letter.scale.set(size*Math.max(.05,flat),size,size);
+  // the plane: throw, fly to the viewer, hover, fly off
+  const folded = Math.max(0,S.fold*2-1);
+  plane.visible = S.show>.01 && folded>.01 && S.away<.99;
+  path.getPoint(S.fly,plane.position); path.getPoint(Math.min(1,S.fly+.02),ahead);
+  if(S.fly>0 && S.fly<.97) plane.lookAt(ahead); else plane.rotation.set(.35,opened?Math.PI*.8:Math.PI,Math.sin(t*2)*.12);
+  if(opened){ plane.position.y += Math.sin(t*2.5)*.05; }
+  if(S.away>0){ plane.position.lerp(ahead.set(-9,13,-28),S.away); plane.lookAt(ahead.set(-9,13,-28));plane.rotateZ(Math.sin(S.away*12)*.3); }
+  plane.scale.setScalar(folded*(.65+.35*S.fly));
   stars.forEach((m,i)=>m.scale.setScalar(.6+.5*Math.abs(Math.sin(t*1.5+i))));
   const sec = tl.time()/.4, c = sec<12 ? ((sec-4)/2.2) : ((sec-12)/2.2);
   comet.visible = sec>4 && c>=0 && c<1; comet.position.set(-26+c*44,27-c*16,-60);
@@ -286,7 +320,7 @@ const clock = new T.Clock();
   people.forEach(p=>{ const base = -spots[p.i][0]*.18+Math.PI; const g1 = p.i===G, k1 = p.i===K;
     p.g.rotation.y = base; p.g.position.set(p.x,.3,p.z);
     if(g1||k1){ p.g.rotation.y = base+((k1?Math.PI*1.5:Math.PI*.5)-base)*S.turn; p.g.position.x += ((k1?.76:-.76)-p.x)*S.turn; p.g.position.z += ((FRIEND?0:.5)-p.z)*S.turn; }
-    p.arms.forEach(r=>{ const up = g1&&r.d<0 ? S.offer : k1&&r.d>0 ? Math.min(1,S.offer*1.2) : k1 ? S.read : 0;
+    p.arms.forEach(r=>{ const up = g1&&r.d<0 ? S.offer : 0;
       r.a.rotation.set(-.35-1.1*up,0,r.d*.18*(1-up)); });
     
      p.g.scale.y = (p.sx>1?1.07:1)+Math.sin(t*1.6+p.i)*.008; p.head.rotation.x = -S.rise*.45*(1-S.turn)+(p.i===(FRIEND?1:3)?S.open*.3:0)+Math.sin(t*.8+p.i)*.02;
