@@ -259,7 +259,7 @@ elif state.screen == "feedback":
     with st.form("feedback_form"):
         feedback = st.text_area("Your honest thoughts", value=state.draft,
                                 placeholder="Write whatever is on your mind...anything untold,anything you want to say", max_chars=5000)
-        submit = st.form_submit_button("Submit Feedback 💌")
+        submit = st.form_submit_button("Submit Thoughts💌")
     if submit:
         state.draft = feedback
         if not feedback.strip():
