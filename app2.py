@@ -253,7 +253,7 @@ elif state.screen == "story":
 elif state.screen == "feedback":
     st.header(f"Hey, {state.name}! Welcome!")
     st.subheader("Now, tell me what you really think!")
-    st.write("Be honest. Say what you genuinely think.. or anything you want to say to me")
+    st.write("Be honest. Say what you genuinely think of me..or anything you want to say to me")
     if "error" in state:
         st.error(state.pop("error"))
     with st.form("feedback_form"):
